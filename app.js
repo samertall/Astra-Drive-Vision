@@ -34,18 +34,18 @@ if(guides){for(let d of [-1,1])line(c,van+d*7,cy+30,van+d*w*.22,h*.94,'#6af7da78
 let shade=c.createRadialGradient(w*.5,h*.46,w*.12,w*.5,h*.46,w*.66);shade.addColorStop(0,'#0000');shade.addColorStop(1,'#04091480');c.fillStyle=shade;c.fillRect(0,0,w,h);
 poly(c,[[0,h],[0,h*.96],[w*.18,h*.91],[w*.82,h*.91],[w,h*.96],[w,h]],grad(c,0,h*.9,0,h,[[0,'#293340'],[1,'#090e16']])) ;line(c,w*.18,h*.91,w*.82,h*.91,'#a0b1c43b',3);text(c,'SYNTHETIC / NO REAL VEHICLE DATA',w*.5,h*.975,'#e4eaf1b3',11,'center');
 }
-const hero=$('heroCanvas'),lab=$('labCanvas');let last=performance.now(),lastDraw=0;
-function animate(now){let delta=Math.min((now-last)/1000,.08);last=now;if(state.playing&&state.mode==='sim')state.time=(state.time+delta)%30;if(now-lastDraw>33||reduced){lastDraw=now;road(hero,reduced?0:now/1000,'urban',true,true);if(state.mode==='sim'){road(lab,state.time,state.scenario,state.boxes,state.guides);$('timeline').value=state.time;$('clock').textContent='00:'+String(Math.floor(state.time)).padStart(2,'0')+' / 00:30'}}requestAnimationFrame(animate)}
+const lab=$('labCanvas');let last=performance.now(),lastDraw=0;
+function animate(now){let delta=Math.min((now-last)/1000,.08);last=now;if(state.playing&&state.mode==='sim')state.time=(state.time+delta)%30;if(now-lastDraw>33){lastDraw=now;if(state.mode==='sim'){road(lab,state.time,state.scenario,state.boxes,state.guides);$('timeline').value=state.time;$('clock').textContent='00:'+String(Math.floor(state.time)).padStart(2,'0')+' / 00:30'}}requestAnimationFrame(animate)}
 requestAnimationFrame(animate);
 $('play').onclick=()=>{state.playing=!state.playing;$('play').textContent=state.playing?'Ⅱ':'▷';$('play').setAttribute('aria-label',state.playing?'Pause simulator':'Play simulator')};if(reduced){$('play').textContent='▷';$('play').setAttribute('aria-label','Play simulator')}
 $('reset').onclick=()=>{state.time=0};$('timeline').oninput=e=>{state.time=Number(e.target.value);state.playing=false;$('play').textContent='▷';$('play').setAttribute('aria-label','Play simulator')};$('scenario').onchange=e=>{state.scenario=e.target.value;state.time=0;let s=scenarios[state.scenario];$('objectCount').textContent=s.cars.length+(s.ped?1:0);$('sceneType').textContent=s.name};$('boxes').onchange=e=>state.boxes=e.target.checked;$('guides').onchange=e=>state.guides=e.target.checked;
-function setMode(mode){state.mode=mode;let sim=mode==='sim';$('simTab').classList.toggle('active',sim);$('reviewTab').classList.toggle('active',!sim);$('simTab').setAttribute('aria-selected',String(sim));$('reviewTab').setAttribute('aria-selected',String(!sim));$('labCanvas').hidden=!sim;$('mediaArea').hidden=sim;$('simControls').hidden=!sim;$('reviewControls').hidden=sim;$('simInspector').hidden=!sim;$('reviewInspector').hidden=sim;$('labBadge').textContent=sim?'SYNTHETIC DATA':'LOCAL REVIEW';$('stageLabel').innerHTML='<span class="dot"></span> '+(sim?'SYNTHETIC SCENE':'RECORDED MEDIA');if(sim)$('clip').pause();if(!sim)requestAnimationFrame(drawDetections)}
+function setMode(mode){state.mode=mode;let sim=mode==='sim';$('simTab').classList.toggle('active',sim);$('reviewTab').classList.toggle('active',!sim);$('simTab').setAttribute('aria-pressed',String(sim));$('reviewTab').setAttribute('aria-pressed',String(!sim));$('labCanvas').hidden=!sim;$('mediaArea').hidden=sim;$('simControls').hidden=!sim;$('reviewControls').hidden=sim;$('simInspector').hidden=!sim;$('reviewInspector').hidden=sim;$('labBadge').textContent=sim?'SYNTHETIC DATA':'LOCAL REVIEW';$('stageLabel').innerHTML='<span class="dot"></span> '+(sim?'SYNTHETIC SCENE':'RECORDED MEDIA');if(sim)$('clip').pause();if(!sim)requestAnimationFrame(drawDetections)}
 $('simTab').onclick=()=>setMode('sim');$('reviewTab').onclick=()=>setMode('review');
 let savedTheme;try{savedTheme=localStorage.getItem('astra-theme')}catch{}if(savedTheme==='light'||savedTheme==='dark')document.documentElement.dataset.theme=savedTheme;function themeIcon(){let light=document.documentElement.dataset.theme==='light';$('theme').textContent=light?'☾':'☀';$('theme').setAttribute('aria-label',light?'Switch to dark theme':'Switch to light theme')}themeIcon();$('theme').onclick=()=>{let t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('astra-theme',t)}catch{}themeIcon()};
 const clip=$('clip'),photo=$('photo'),overlay=$('overlay'),input=$('fileInput');let media=null,url=null,selectedFile=null,modelPromise=null,lastPred=[],report=null,scanning=false,generation=0;
 function clearPred(){lastPred=[];report=null;$('detectionCount').textContent='—';$('confidence').textContent='—';$('detections').innerHTML='<p>No analyzed frame yet.</p>';$('export').disabled=true;drawDetections()}
 function setStatus(t){$('scanStatus').textContent=t}
-$('choose').onclick=$('change').onclick=()=>input.click();input.onchange=()=>{const f=input.files[0];if(!f)return;if(!/^image\/|^video\/(mp4|webm)/.test(f.type)||f.size>100*1024*1024){setStatus('Choose an image or MP4 / WebM under 100 MB');input.value='';return}generation++;clip.pause();if(url)URL.revokeObjectURL(url);clip.removeAttribute('src');photo.removeAttribute('src');url=URL.createObjectURL(f);selectedFile=f;const isVideo=f.type.startsWith('video/');media=isVideo?clip:photo;clip.hidden=!isVideo;photo.hidden=isVideo;$('uploadEmpty').hidden=true;$('scan').disabled=true;clearPred();setStatus('Opening media…');let gen=generation;const ready=()=>{if(gen!==generation)return;$('scan').disabled=false;setStatus('Ready · analyze a frame')};const error=()=>{if(gen!==generation)return;setStatus('This media format could not be opened');$('scan').disabled=true};if(isVideo){clip.onloadeddata=ready;clip.onerror=error;clip.src=url;clip.load()}else{photo.onload=ready;photo.onerror=error;photo.src=url}input.value=''};
+$('choose').onclick=$('change').onclick=()=>input.click();input.onchange=()=>openMedia(input.files[0]);function openMedia(f){if(!f)return;if(!/^image\/|^video\/(mp4|webm)/.test(f.type)||f.size>100*1024*1024){setStatus('Choose an image or MP4 / WebM under 100 MB');input.value='';return}generation++;clip.pause();if(url)URL.revokeObjectURL(url);clip.removeAttribute('src');photo.removeAttribute('src');url=URL.createObjectURL(f);selectedFile=f;const isVideo=f.type.startsWith('video/');media=isVideo?clip:photo;clip.hidden=!isVideo;photo.hidden=isVideo;$('uploadEmpty').hidden=true;$('scan').disabled=true;clearPred();$('change').hidden=false;setStatus('Opening media…');let gen=generation;const ready=()=>{if(gen!==generation)return;$('scan').disabled=false;setStatus('Ready · analyze a frame')};const error=()=>{if(gen!==generation)return;setStatus('This media format could not be opened');$('scan').disabled=true};if(isVideo){clip.onloadeddata=ready;clip.onerror=error;clip.src=url;clip.load()}else{photo.onload=ready;photo.onerror=error;photo.src=url}input.value=''};
 clip.addEventListener('play',()=>{clearPred();setStatus('Pause at a frame, then analyze')});clip.addEventListener('seeking',()=>{clearPred();if(!scanning)setStatus('Analyze this frame')});
 function loadScript(src){return new Promise((resolve,reject)=>{let s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('Model library could not load'))};document.head.append(s)})}
 async function model(){if(!modelPromise)modelPromise=(async()=>{if(!window.tf)await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');if(!window.cocoSsd)await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');await tf.ready();return cocoSsd.load({base:'lite_mobilenet_v2'})})().catch(e=>{modelPromise=null;throw e});return modelPromise}
@@ -53,3 +53,39 @@ function drawDetections(){let r=overlay.getBoundingClientRect();if(!r.width||!r.
 new ResizeObserver(drawDetections).observe($('stage'));const classes=new Set(['car','truck','bus','motorcycle','bicycle','person','traffic light','stop sign','train']);
 $('scan').onclick=async()=>{if(!media||scanning)return;let gen=generation;let current=media;let f=selectedFile;scanning=true;$('scan').disabled=true;$('change').disabled=true;clearPred();if(current===clip)clip.pause();let frame=current===clip?clip.currentTime:null;setStatus('Loading vision model…');try{let m=await model();if(gen!==generation)return;setStatus('Analyzing frame…');let result=await m.detect(current,40,.45);if(gen!==generation||current!==media)return;if(current===clip&&(Math.abs(clip.currentTime-frame)>.10||!clip.paused)){setStatus('Frame changed. Analyze again.');return}lastPred=result.filter(p=>classes.has(p.class));$('detectionCount').textContent=lastPred.length;$('confidence').textContent=lastPred.length?Math.round(100*lastPred.reduce((a,x)=>a+x.score,0)/lastPred.length)+'%':'—';let container=$('detections');container.replaceChildren();if(!lastPred.length){let p=document.createElement('p');p.textContent='No supported road objects detected in this frame.';container.append(p)}else for(let p of [...lastPred].sort((a,b)=>b.score-a.score)){let row=document.createElement('div');row.className='detection';let name=document.createElement('span'),score=document.createElement('b');name.textContent=p.class;score.textContent=Math.round(p.score*100)+'%';row.append(name,score);container.append(row)}report={file:f.name,mediaType:f.type,frameSeconds:frame,model:'COCO-SSD lite_mobilenet_v2',experimental:true,disclaimer:'Not for driving or safety decisions. Predictions may be incorrect.',detections:lastPred.map(p=>({category:p.class,confidence:p.score,boundingBoxPx:p.bbox}))};$('export').disabled=false;setStatus('Frame analyzed locally');drawDetections()}catch(e){console.error(e);setStatus('Model unavailable. Check connectivity and retry.')}finally{scanning=false;$('change').disabled=false;if(media)$('scan').disabled=false}};
 $('export').onclick=()=>{if(!report)return;let object=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));let a=document.createElement('a');a.href=object;a.download='astra-drive-vision-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(object),1000)};
+
+$('startReview').onclick=()=>setMode('review');
+$('change').hidden=true;
+$('sample').onclick=async()=>{
+  const button=$('sample');
+  button.disabled=true;
+  button.textContent='Opening sample…';
+  const version=generation;
+  try{
+    const response=await fetch('assets/concept.mp4');
+    if(!response.ok) throw Error();
+    const blob=await response.blob();
+    if(version===generation)openMedia(new File([blob],'Skadoosh-concept.mp4',{type:'video/mp4'}));
+  }catch{setStatus('Sample unavailable. Choose a local file or retry.')}
+  finally{button.disabled=false;button.textContent='Try the Skadoosh sample clip'}
+};
+const area=$('mediaArea');
+area.ondragover=e=>{e.preventDefault();area.classList.add('dragging')};
+area.ondragleave=()=>area.classList.remove('dragging');
+area.ondrop=e=>{
+  e.preventDefault();
+  area.classList.remove('dragging');
+  if(!scanning)openMedia(e.dataTransfer.files[0]);
+};
+const film=$('film'),figure=document.querySelector('.concept-video'),movie=figure.querySelector('video');
+$('watch').onclick=()=>{
+  clip.pause();
+  film.querySelector('p').before(movie);
+  film.showModal();
+  movie.play().catch(()=>{});
+};
+$('dismiss').onclick=()=>film.close();
+film.onclick=e=>{if(e.target===film)film.close()};
+film.onclose=()=>{movie.pause();figure.prepend(movie)};
+clip.onplay=()=>movie.pause();
+movie.onplay=()=>clip.pause();
