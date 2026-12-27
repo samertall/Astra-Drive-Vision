@@ -1,9 +1,15 @@
 # Astra Drive Vision
 
-A free, browser-based road perception research prototype by Samer Tallauze.
+A free road-perception research prototype by [Samer Tallauze](https://www.samertall.com). Start the Vision Lab to explore an original synthetic scene or analyze selected recorded frames locally with COCO-SSD (TensorFlow.js).
 
-The simulator is synthetic and illustrative. Recorded footage review uses experimental on-device object detection and is not a safety-certified driver assistance system. Do not use this website while driving. No real-world driving directions, horsepower measurements, or gap recommendations.
+## Run locally
 
-Run locally with `python3 -m http.server 8080` and open `http://localhost:8080`. No build step is required. The vision model is downloaded only when requested; selected media stays on the device.
+```sh
+python3 -m http.server 8080
+```
 
-© Samer Tallauze. https://www.samertall.com
+Open http://localhost:8080. No package installation or build is required. Video/image files remain local; model scripts and weights are fetched when analysis is first requested. The browser's experimental model may misidentify or miss objects, and requires connectivity to load the model. No safety certification, real-time collision prediction, maneuver instructions, actual speed, distance or horsepower estimation.
+
+The third-party concept video is attributed to [Skadoosh](https://x.com/SkadooshGG/status/2136533862956314849), shared with the user's permission. It is an illustrative edited concept, not evidence of the app's capabilities.
+
+© 2026 Samer Tallauze.
