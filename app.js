@@ -62,7 +62,7 @@ $('sample').onclick=async()=>{
   button.textContent='Opening sample…';
   const version=generation;
   try{
-    const response=await fetch('assets/concept.mp4');
+    const response=await fetch('assets/concept.mp4?v=1080');
     if(!response.ok) throw Error();
     const blob=await response.blob();
     if(version===generation)openMedia(new File([blob],'Skadoosh-concept.mp4',{type:'video/mp4'}));
